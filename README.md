@@ -419,8 +419,6 @@ cd functions && npm run test:coverage
 - **Frontend**: `vi.mock()` para `api()`, `useAuth()`. `@testing-library/react` para hooks y componentes. `jsdom` como environment.
 - **Principio**: Los tests describen *qué* debe ocurrir, no *cómo* se implementa.
 
-Consultar [`SPEC_Test.md`](SPEC_Test.md) para la guía completa de testing.
-
 ---
 
 ## Deploy
@@ -449,12 +447,7 @@ El frontend se despliega como SPA en Firebase Hosting. Las rutas `/api/**` se re
 
 ## Documentación adicional
 
-- [`SPEC.md`](SPEC.md) — Features base: cielos, estrellas, miembros, invitaciones, auth, SkyEngine
-- [`SPEC_v2.md`](SPEC_v2.md) — Economía (Polvo Estelar) y sistema de temas desbloqueables
-- [`SPEC_v3.md`](SPEC_v3.md) — Video clips, pagos Wompi, temas avanzados
-- [`SPEC_v4.md`](SPEC_v4.md) — Optimización de rendimiento frontend (PageSpeed 69→79)
-- [`SPEC_v5.md`](SPEC_v5.md) — HTTP Security Headers (CSP, X-Frame-Options, security.txt)
-- [`SPEC_Test.md`](SPEC_Test.md) — Guía de testing: fases, archivos, patrones de mocking
+- Los SPEC de diseño de cada versión (`SPEC.md`, `SPEC_v2.md` a `SPEC_v7.md`, `SPEC_Test.md`, `SPEC_legal.md` y `SPEC_payment_gateway.md`) salieron del repo y siguen en la historia de git (por ejemplo, `git show 3916024:SPEC.md`).
 - [`audits/`](audits/) — Auditorías de seguridad: Firestore rules, autenticación, pagos, atomicidad, validación de inputs, Storage uploads
 
 ---
