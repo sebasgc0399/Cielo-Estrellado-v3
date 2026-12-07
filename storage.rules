@@ -41,14 +41,16 @@ service firebase.storage {
         && isActiveMember()
         && starExistsAndActive();
 
-      // create, update: permitido SOLO mientras imagePath es null en Firestore
-      // - primer attach: imagePath == null → create aplica
-      // - reintento tras PATCH fallido: imagePath sigue siendo null → update aplica (sobreescribe huérfano)
-      // - tras PATCH exitoso: imagePath != null → bloqueado (replace fuera de scope)
+      // create, update: permitido SOLO mientras la estrella no tiene media
+      // (en Firestore, mediaPath null e imagePath null o ausente)
+      // - primer attach: mediaPath == null → create aplica
+      // - reintento tras PATCH fallido: mediaPath sigue siendo null → update aplica (sobreescribe huérfano)
+      // - tras PATCH exitoso: mediaPath != null → bloqueado (replace fuera de scope)
+      // - imagePath es legacy y createStar ya no lo escribe: data.get('imagePath', null) tolera que falte
       allow create, update: if request.auth != null
         && canAttach()
         && firestore.get(starRef()).data.mediaPath == null
-        && firestore.get(starRef()).data.imagePath == null
+        && firestore.get(starRef()).data.get('imagePath', null) == null
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
 
