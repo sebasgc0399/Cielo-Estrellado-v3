@@ -1,4 +1,4 @@
-# CLAUDE.md — Cielo Estrellado v5
+# CLAUDE.md — Cielo Estrellado
 
 ## Filosofia operativa
 
@@ -43,14 +43,9 @@ Si introduces complejidad (nueva dependencia, nueva capa de abstraccion, patron 
 
 Si no puedes responder las tres, simplifica.
 
-## Orquestacion con subagentes
+## Cambios de alto impacto
 
-Para tareas complejas, evaluar si conviene dividir el trabajo en subagentes paralelos.
-Usar la skill `orchestrate` para la estrategia de delegacion. No duplicar trabajo entre agente principal y subagentes.
-
-## Politica de cambios de alto impacto (mini-RFC)
-
-Antes de tocar cualquiera de estos, proponer el cambio y esperar aprobacion:
+Antes de tocar cualquiera de estos, anotar la decision en el ticket y esperar el si del usuario:
 - Modelo de datos en Firestore (colecciones, campos, indices)
 - Flujo de autenticacion o permisos
 - Estructura de carpetas o capas del proyecto
@@ -58,14 +53,11 @@ Antes de tocar cualquiera de estos, proponer el cambio y esperar aprobacion:
 - Cambios en la API publica del SkyEngine
 - Configuracion de Firebase (rules, hosting, functions)
 
-Formato: que se cambia, por que, que alternativas se descartaron, que se rompe si sale mal.
-
 ## Contexto del proyecto
 
 - **Stack:** React 19 + Vite 6 + TypeScript (frontend), Cloud Functions v2 gen2 + Node 22 (backend)
 - **Firebase project:** `masmelito-f209c`
-- **SkyEngine se modifica para aceptar `ThemeParams`** (mini-RFC aprobado en SPEC_v2.md §2.2). El cambio es quirurgico: parametrizar colores hardcodeados. Cualquier cambio adicional al engine sigue requiriendo mini-RFC.
-- **Fase actual:** Economia (Fase 1) y temas (Fase 2) completados. 114 tests en verde. Siguiente: Fase 3 (pagos reales + temas avanzados).
+- **SkyEngine acepta `ThemeParams`:** los colores se parametrizan, no se hardcodean. Un cambio en su API publica es de alto impacto (ver arriba).
 - **Reads directos desde cliente** via `onSnapshot`. Solo writes van por Cloud Functions.
 - **Sin SSR.** SPA pura desplegada en Firebase Hosting.
 - **Pagos:** Wompi (Bancolombia) para compra de Polvo Estelar con dinero real (COP). Nequi, PSE, tarjetas.
@@ -79,7 +71,7 @@ Formato: que se cambia, por que, que alternativas se descartaron, que se rompe s
 - **Correr tests antes de deploy.** Si un test falla, no deployar. Arreglar el test o el codigo.
 - **Cada feature nueva debe incluir tests.** Minimo: tests unitarios de la logica de negocio. Ideal: tambien tests del handler/hook.
 - **No testear implementacion, testear comportamiento.** El test describe *que* debe pasar, no *como* se implementa.
-- **Guia completa:** `SPEC_Test.md` — fases, archivos, tests especificos, patrones de mocking.
+- **Guia completa:** el doc de testing de la instancia de trabajo (ver abajo).
 
 ## Comandos
 
@@ -110,10 +102,10 @@ firebase deploy                     # Todo junto
 - **Compras usan transacciones Firestore atomicas.** Debito + inventario + log en una sola transaccion.
 - **Pagos con dinero real via Wompi (Bancolombia).** El usuario compra paquetes de PE en COP. El flujo: Cloud Function crea transaccion → Wompi procesa → webhook confirma → acreditar PE. Nunca acreditar desde el cliente ni desde el endpoint de creacion — solo desde el webhook validado.
 
-## Especificacion
+## Instancia de trabajo
 
-- `SPEC.md` — features base (cielos, estrellas, miembros, invitaciones, auth, SkyEngine)
-- `SPEC_v2.md` — economia (Polvo Estelar) y sistema de temas desbloqueables
-- `SPEC_Test.md` — guia de testing (fases, archivos, tests, patrones de mocking)
+Este repo se trabaja con ODD desde una instancia aparte, `cielo-estrellado-ws`, que no vive en este repo:
+- **Docs de dominio** (`docs/`): modelo de datos, permisos y seguridad, API, economia y tienda, pagos Wompi, temas y motor, video y media, frontend, testing y legal. Describen el codigo de hoy con `ruta:linea`.
+- **Tickets** (`tickets/`): el trabajo pendiente, uno por carpeta.
 
-Consultar antes de implementar cualquier feature o escribir tests.
+Consultar el doc de dominio que corresponde antes de implementar cualquier feature o escribir tests.
