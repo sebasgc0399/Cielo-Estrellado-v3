@@ -10,3 +10,6 @@ functions/lib
 
 # Coverage reports
 coverage/
+
+# Local prototypes
+prototypes/
