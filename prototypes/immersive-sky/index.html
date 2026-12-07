@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#02030a" />
+    <title>Prototipo · Cielo inmersivo</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --warm: #ffe6c2;
+        --glass: rgba(10, 14, 30, 0.55);
+        --line: rgba(255, 255, 255, 0.08);
+        --text: #e8ecf8;
+        --muted: #8b93ad;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #02030a;
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+
+      #sky,
+      #overlay,
+      #labels {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      #sky {
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+
+      #sky.is-dragging {
+        cursor: grabbing;
+      }
+
+      #sky.is-pointing {
+        cursor: pointer;
+      }
+
+      #overlay,
+      #labels {
+        pointer-events: none;
+      }
+
+      .star-label {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 230, 194, 0.15);
+        background: rgba(8, 10, 22, 0.45);
+        color: var(--warm);
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        max-width: 240px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        opacity: 0;
+        transition: opacity 240ms ease;
+        will-change: transform;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .vignette {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.6) 100%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 1.4s ease;
+      }
+
+      .star-label.is-visible {
+        opacity: 1;
+      }
+
+      .brand {
+        position: fixed;
+        top: max(16px, env(safe-area-inset-top));
+        left: 18px;
+        pointer-events: none;
+        transition: opacity 600ms ease;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      .brand p {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .panel {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        right: 14px;
+        width: 260px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--glass);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        font-size: 13px;
+        transition: opacity 300ms ease;
+      }
+
+      .panel summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .panel-label {
+        margin: 12px 0 6px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .count-group {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+
+      .count-group button,
+      .card button {
+        padding: 7px 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .count-group button[aria-pressed='true'] {
+        border-color: rgba(255, 230, 194, 0.5);
+        background: rgba(255, 230, 194, 0.16);
+        color: var(--warm);
+      }
+
+      .field {
+        margin-top: 12px;
+      }
+
+      .field label {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .field input {
+        width: 100%;
+        accent-color: #ffd9a0;
+      }
+
+      .toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      /*
+        Memory panel: the protagonist once you arrive. A tall bottom sheet on phones, a centered
+        reading column on wide screens. The star sits right behind its top edge and lights it.
+        Positioning avoids transforms so offsetTop/offsetLeft give the final box for the camera framing.
+      */
+      .card {
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        max-height: 82dvh;
+        border: 1px solid rgba(255, 230, 194, 0.14);
+        border-top-color: rgba(255, 226, 186, 0.38);
+        border-bottom: 0;
+        border-radius: 24px 24px 0 0;
+        background: rgba(8, 10, 24, 0.8);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(32px);
+        transition:
+          opacity 500ms ease,
+          transform 700ms var(--ease-out);
+      }
+
+      .card.is-open {
+        opacity: 1;
+        pointer-events: auto;
+        transform: none;
+      }
+
+      .card-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 20px 20px 12px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 230, 194, 0.25) transparent;
+      }
+
+      .card-media {
+        margin: 0 0 16px;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      .card-media img,
+      .card-media video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .card time {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+      }
+
+      .card h2 {
+        margin: 6px 0 12px;
+        color: var(--warm);
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(21px, 2.2vw, 26px);
+        font-weight: 600;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+
+      .card-message p {
+        margin: 0 0 0.9em;
+        color: #d3d9e8;
+        font-size: 15px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+      }
+
+      .card-message p:last-child {
+        margin-bottom: 0;
+      }
+
+      .card-actions {
+        padding: 12px 20px max(14px, env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line);
+      }
+
+      .card-actions button {
+        padding: 9px 16px;
+      }
+
+      /* Content arrives in a short sequence after the panel: media, heading, then the words. */
+      .card-media,
+      .card-heading,
+      .card-message {
+        opacity: 0;
+        transform: translateY(10px);
+        transition:
+          opacity 600ms ease,
+          transform 800ms var(--ease-out);
+      }
+
+      .card.is-open .card-media,
+      .card.is-open .card-heading,
+      .card.is-open .card-message {
+        opacity: 1;
+        transform: none;
+      }
+
+      .card.is-open .card-media {
+        transition-delay: 150ms;
+      }
+
+      .card.is-open .card-heading {
+        transition-delay: 280ms;
+      }
+
+      .card.is-open .card-message {
+        transition-delay: 420ms;
+      }
+
+      @media (min-width: 900px) and (orientation: landscape) {
+        .card {
+          --card-top: clamp(110px, 20vh, 220px);
+          top: var(--card-top);
+          bottom: auto;
+          width: min(720px, 64vw);
+          max-height: calc(100dvh - var(--card-top) - 28px);
+          margin: 0 auto;
+          border-bottom: 1px solid rgba(255, 230, 194, 0.14);
+          border-radius: 28px;
+          box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-scroll {
+          padding: 36px 44px 20px;
+        }
+
+        .card-actions {
+          padding: 16px 44px 22px;
+        }
+
+        .card-media {
+          aspect-ratio: 16 / 9;
+          margin-bottom: 24px;
+        }
+
+        .card h2 {
+          margin: 8px 0 18px;
+          font-size: clamp(30px, 2.8vw, 40px);
+        }
+
+        .card-message p {
+          font-size: 17px;
+          line-height: 1.8;
+        }
+      }
+
+      .fps {
+        position: fixed;
+        left: 18px;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        color: var(--muted);
+        font: 11px ui-monospace, monospace;
+        pointer-events: none;
+      }
+
+      .hint {
+        position: fixed;
+        left: 50%;
+        bottom: 46px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+        transform: translateX(-50%);
+        pointer-events: none;
+        transition: opacity 600ms ease;
+      }
+
+      .hint.is-hidden {
+        opacity: 0;
+      }
+
+      body.is-focusing .panel,
+      body.is-focusing .brand,
+      body.is-focusing .hint {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      body.is-focusing .vignette {
+        opacity: 1;
+      }
+
+      @media (max-width: 640px) {
+        .panel {
+          top: auto;
+          left: 12px;
+          right: 12px;
+          bottom: max(12px, env(safe-area-inset-bottom));
+          width: auto;
+        }
+
+        .fps {
+          top: max(18px, env(safe-area-inset-top));
+          right: 16px;
+          bottom: auto;
+          left: auto;
+        }
+
+        .hint {
+          bottom: 84px;
+          width: calc(100% - 40px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="sky"></canvas>
+    <canvas id="overlay"></canvas>
+    <div id="labels"></div>
+    <div class="vignette"></div>
+
+    <header class="brand">
+      <h1>Cielo inmersivo</h1>
+      <p>Prototipo · escenario y protagonistas</p>
+    </header>
+
+    <details class="panel" id="panel">
+      <summary>Ajustes del prototipo</summary>
+      <p class="panel-label">Tus estrellas</p>
+      <div class="count-group" role="group" aria-label="Cantidad de estrellas">
+        <button type="button" data-count="5">5</button>
+        <button type="button" data-count="50">50</button>
+        <button type="button" data-count="100">100</button>
+        <button type="button" data-count="150">150</button>
+      </div>
+      <div class="field">
+        <label for="background-intensity">
+          <span>Intensidad del fondo</span>
+          <output id="background-intensity-value">1.60</output>
+        </label>
+        <input id="background-intensity" type="range" min="0" max="2.5" step="0.05" value="1.6" />
+      </div>
+      <div class="field">
+        <label for="star-intensity">
+          <span>Brillo de tus estrellas</span>
+          <output id="star-intensity-value">0.50</output>
+        </label>
+        <input id="star-intensity" type="range" min="0.3" max="2" step="0.05" value="0.5" />
+      </div>
+      <label class="toggle"><input id="bloom-toggle" type="checkbox" checked /> Resplandor</label>
+      <label class="toggle"><input id="indicators-toggle" type="checkbox" checked /> Indicadores fuera de pantalla</label>
+    </details>
+
+    <article class="card" id="card" aria-live="polite">
+      <div class="card-scroll" id="card-scroll">
+        <figure class="card-media" id="card-media" hidden>
+          <img id="card-image" alt="" hidden />
+          <video id="card-video" muted loop playsinline preload="metadata" hidden></video>
+        </figure>
+        <header class="card-heading">
+          <time id="card-date"></time>
+          <h2 id="card-title"></h2>
+        </header>
+        <div class="card-message" id="card-message"></div>
+      </div>
+      <footer class="card-actions">
+        <button type="button" id="card-return">Volver al cielo</button>
+      </footer>
+    </article>
+
+    <div class="fps" id="fps"></div>
+    <p class="hint" id="hint">Arrastra para mirar alrededor · Toca una estrella para viajar a ella</p>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
